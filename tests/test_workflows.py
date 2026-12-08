@@ -100,6 +100,10 @@ class WorkflowTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     workflow_contract.validate(self.root)
                 path.write_text(original)
+        self.mutate("icons", lambda d: d["on"]["push"].update(
+            paths=["assets/logo.png", "assets/logo.svg"]))
+        self.assertEqual(workflow_contract.validate(self.root)["status"], "passed")
+        path.write_text(original)
 
     def test_duplicate_yaml_and_configuration_keys_are_rejected(self):
         path = self.root / ".github/workflows/ci.yml"

@@ -678,7 +678,8 @@ documented below.
 Keep exactly `.github/workflows/ci.yml` (**CI**), `bump-version.yml`
 (**Bump version**), `build.yml` (**Build**) and `icons.yml` (**Icons**). CI
 remains nonpublishing, and the Icons workflow only regenerates and commits the
-derived icon copies when `assets/logo.png` changes.
+derived icon copies when an icon file under `assets/` changes
+(`assets/logo.png` or `assets/logo.svg`).
 **Actions → Bump version → Run workflow** accepts **mode** patch/minor/major,
 default patch. Explicitly select the branch to receive the source-only version
 commit; it is not restricted to main. `scripts/release_source.py bump` validates
@@ -842,13 +843,18 @@ cross-build or optional skipped workflow as passed.
 
 ## 8. Icons, licensing and optional signing
 
-The logo artwork lives in `assets/logo.png` and `assets/logo.svg`; replace both
-together. `logo.png` is a real 1024x1024 8-bit RGBA PNG (ancillary chunks such as
-`sRGB`/`eXIf` are allowed) and `logo.svg` is a 64x64 SVG with one `<image>` whose
-data URI is the byte-identical PNG: **PNG-in-SVG**, not the reverse. Never rename
-SVG to PNG. `scripts/generate_icons.py` validates both and copies them into the
-component's `Resources/`; `ci_config.py assemble` runs the same copy during the
-build, and `--check` fails CI when the committed Resources copies are stale.
+The logo artwork source is `assets/logo.png`; `assets/logo.svg` and the component
+`Resources/` copies are derived from it, so replacing `assets/logo.png` alone is
+enough. `logo.png` may be any well-formed PNG of any dimensions and color type
+(ancillary chunks such as `sRGB`/`eXIf`/`caBX` are allowed) and the generated
+`logo.svg` is a 64x64 SVG with one `<image>` whose data URI is the byte-identical
+PNG: **PNG-in-SVG**, not the reverse. Never rename SVG to PNG.
+`scripts/generate_icons.py` validates the PNG and regenerates the SVG and
+Resources copies; `ci_config.py assemble` runs the same copy during the build, and
+`--check` fails CI when the committed copies are stale. The Icons workflow
+triggers on any icon change under `assets/` — including a deleted or hand-edited
+`assets/logo.svg` — and commits the regenerated copies, so icon artwork updates
+never require manual regeneration.
 
 The scaffold is MIT; retain its copyright/license. Review all bundled tools,
 static libraries and language runtimes separately and include required notices

@@ -166,8 +166,8 @@ def validate(root=ROOT):
             "source_sha": {"type": "string", "default": ""},
             "release_call": {"type": "boolean", "default": False}}},
     }, "CI triggers/reusable inputs must retain the canonical contract")
-    require(icons.get("on") == {"push": {"paths": ["assets/logo.png"]}},
-            "Icons must trigger only on assets/logo.png changes")
+    require(icons.get("on") == {"push": {"paths": ["assets/logo.png", "assets/logo.svg"]}},
+            "Icons must trigger only on asset icon changes")
     require(icons.get("concurrency") == {
         "group": "icons-${{ github.ref }}", "cancel-in-progress": False},
         "serialize icon regeneration per selected branch")

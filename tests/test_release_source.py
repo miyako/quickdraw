@@ -75,6 +75,11 @@ class ReleaseSourceTests(unittest.TestCase):
         self.commit("initialized fixture")
         subprocess.run(["git", "init", "-q", "--bare", str(self.origin)],
                        check=True, capture_output=True, text=True)
+        # The fixture deletes remote main below; allow that even when the bare
+        # origin's HEAD points at main because the local init.defaultBranch is main.
+        subprocess.run(["git", "-C", str(self.origin), "config",
+                        "receive.denyDeleteCurrent", "ignore"],
+                       check=True, capture_output=True, text=True)
         self.git("config", "url." + str(self.origin) + ".insteadOf", self.origin_url)
         self.git("push", "-q", "origin", "HEAD:refs/heads/main")
         # Git expands insteadOf in get-url, but the configured origin is GitHub.
