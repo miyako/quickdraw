@@ -100,6 +100,11 @@ class WorkflowTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     workflow_contract.validate(self.root)
                 path.write_text(original)
+        self.mutate("icons", lambda d: d["jobs"]["regenerate"]["steps"][-1].update(
+            run=d["jobs"]["regenerate"]["steps"][-1]["run"].replace("git rebase", "true")))
+        with self.assertRaisesRegex(ValueError, "rebase"):
+            workflow_contract.validate(self.root)
+        path.write_text(original)
         self.mutate("icons", lambda d: d["on"]["push"].update(
             paths=["assets/logo.png", "assets/logo.svg"]))
         self.assertEqual(workflow_contract.validate(self.root)["status"], "passed")

@@ -853,8 +853,8 @@ PNG: **PNG-in-SVG**, not the reverse. Never rename SVG to PNG.
 Resources copies; `ci_config.py assemble` runs the same copy during the build, and
 `--check` fails CI when the committed copies are stale. The Icons workflow
 triggers on any icon change under `assets/` — including a deleted or hand-edited
-`assets/logo.svg` — and commits the regenerated copies, so icon artwork updates
-never require manual regeneration.
+`assets/logo.svg` — and commits the regenerated copies after rebasing onto the
+latest branch head, so icon artwork updates never require manual regeneration.
 
 The scaffold is MIT; retain its copyright/license. Review all bundled tools,
 static libraries and language runtimes separately and include required notices

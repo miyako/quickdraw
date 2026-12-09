@@ -312,7 +312,9 @@ def validate(root=ROOT):
         command(ci["jobs"]["configuration"], needle)
     icons_job = icons["jobs"]["regenerate"]
     command(icons_job, "generate_icons.py")
-    command(icons_job, "git push")
+    icon_push = command(icons_job, "git push")[1].get("run", "")
+    require(-1 < icon_push.find("git fetch origin") < icon_push.find("git rebase")
+            < icon_push.find("git push"), "Icons must fetch and rebase before pushing regenerated copies")
     for step in icons_job["steps"]:
         run = step.get("run", "")
         require(not re.search(r"build_cli|accept_hosted|release_assets|sign_release|"

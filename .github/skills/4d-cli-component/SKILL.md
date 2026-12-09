@@ -84,7 +84,7 @@ or packaging; do not turn an SDK requirement into a component resource.
    in `bump-version.yml` and **Build** in `build.yml`. A fourth workflow,
    **Icons** (`icons.yml`), is nonpublishing: a push that changes
    `assets/logo.png` regenerates the derived SVG/Resources copies and commits
-   them back. Bump version accepts
+   them back after rebasing onto the latest branch head. Bump version accepts
    patch/minor/major (default patch). `release_source.py bump` validates immutable
    dispatch SHA, clean checkout, current version surfaces and selected branch
    remote HEAD exactly equal to dispatch SHA (fails if moved). It increments the
