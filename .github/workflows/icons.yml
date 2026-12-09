@@ -45,6 +45,10 @@ jobs:
             branch="${{ github.ref_name }}"
             for attempt in 1 2 3; do
               git fetch origin "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+              if [ "$(git rev-parse "origin/${branch}:assets/logo.png")" != "$(git rev-parse "HEAD:assets/logo.png")" ]; then
+                echo "A newer icon source is already on ${branch}; leaving regeneration to its workflow." >&2
+                exit 0
+              fi
               git rebase "origin/${branch}"
               if git push origin "HEAD:${branch}"; then
                 exit 0
