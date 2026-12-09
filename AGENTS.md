@@ -845,7 +845,7 @@ cross-build or optional skipped workflow as passed.
 
 The logo artwork source is `assets/logo.png`; `assets/logo.svg` and the component
 `Resources/` copies are derived from it, so replacing `assets/logo.png` alone is
-enough. `logo.png` may be any well-formed PNG of any dimensions and color type
+enough. `logo.png` must be a well-formed 1024x1024 8-bit RGBA PNG
 (ancillary chunks such as `sRGB`/`eXIf`/`caBX` are allowed) and the generated
 `logo.svg` is a 64x64 SVG with one `<image>` whose data URI is the byte-identical
 PNG: **PNG-in-SVG**, not the reverse. Never rename SVG to PNG.
