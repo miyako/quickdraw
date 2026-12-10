@@ -171,8 +171,8 @@ class IconTests(unittest.TestCase):
         resources = ROOT / "component" / name / "Resources"
         png = (resources / "logo.png").read_bytes()
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-        # 4D component icons must be 1024x1024 8-bit RGBA; ancillary chunks are allowed.
-        self.assertEqual(struct.unpack(">IIBBBBB", png[16:29]), (1024, 1024, 8, 6, 0, 0, 0))
+        # 4D component icons must be 512x512 8-bit RGBA; ancillary chunks are allowed.
+        self.assertEqual(struct.unpack(">IIBBBBB", png[16:29]), (512, 512, 8, 6, 0, 0, 0))
         position = 8
         kinds = []
         while position < len(png):
