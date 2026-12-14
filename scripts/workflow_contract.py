@@ -191,7 +191,10 @@ def validate(root=ROOT):
     expected_jobs = {
         "ci": {"configuration": None, "native": "configuration", "assembly": ["configuration", "native"]},
         "bump-version": {"bump": None},
-        "build": {"preflight": None, "native": "preflight", "compile": ["preflight", "native"],
+        "build": {"preflight": None, "native": "preflight",
+                  "windows-sign-input": ["preflight", "native"],
+                  "windows-sign": ["preflight", "native", "windows-sign-input"],
+                  "compile": ["preflight", "native", "windows-sign"],
                   "publish": ["preflight", "compile"]},
         "icons": {"regenerate": None},
     }
@@ -202,7 +205,10 @@ def validate(root=ROOT):
         for job_name, job in jobs.items():
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
             permissions = ({"contents": "write"} if (name, job_name) in {
-                ("bump-version", "bump"), ("build", "publish"), ("icons", "regenerate")} else None)
+                ("bump-version", "bump"), ("build", "publish"), ("icons", "regenerate")}
+                else {("build", "windows-sign-input"): {"contents": "read", "actions": "read"},
+                      ("build", "windows-sign"): {"contents": "read", "actions": "read",
+                                                   "id-token": "write"}}.get((name, job_name)))
             require(job.get("permissions") == permissions, "unexpected job write permission")
             require(name == "ci" or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
@@ -219,6 +225,13 @@ def validate(root=ROOT):
     require(native.get("uses") == "./.github/workflows/ci.yml"
             and native.get("with") == {"source_sha": "${{ needs.preflight.outputs.source_sha }}", "release_call": True},
             "Build must reuse CI at the dispatch SHA without duplicate host acceptance")
+    windows_sign = build["jobs"]["windows-sign"]
+    require(windows_sign.get("uses") == ("miyako/4d-windows-signing/"
+            ".github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4")
+            and windows_sign.get("with") == {
+                "unsigned-artifact-id": "${{ needs.windows-sign-input.outputs.artifact-id }}",
+                "unsigned-artifact-digest": "${{ needs.windows-sign-input.outputs.artifact-digest }}"},
+            "Build must sign the Windows CLI through the pinned central signer")
 
     def command(job, needle, condition=None):
         steps = job["steps"]
