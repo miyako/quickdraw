@@ -175,6 +175,12 @@ def _verify_archive(archive, lock, platform):
             raise ValueError("CLI manifest identity/provenance mismatch")
         if platform == "macos" and (manifest.get("signed") is not True or manifest.get("notarized") is not True):
             raise ValueError("signed and notarized universal macOS release required")
+        authenticode = manifest.get("authenticode")
+        if platform == "windows" and (
+                manifest.get("signed") is not True or not isinstance(authenticode, dict)
+                or authenticode.get("timestamped") is not True
+                or authenticode.get("signed_sha256") != entry["binary_sha256"]):
+            raise ValueError("timestamped Authenticode-signed Windows release required")
         inventory = manifest.get("files")
         if not isinstance(inventory, dict) or set(inventory) != set(files) - {"manifest.json"}:
             raise ValueError("CLI manifest must inventory every regular member")

@@ -1,23 +1,23 @@
 {
   "schema": 1,
   "repository": "miyako/quickdraw-cli",
-  "version": "0.1.0",
-  "tag": "v0.1.0",
-  "source_revision": "1e8c458fa0b96888e16fcb00243e0aa19dd6376a",
+  "version": "0.1.1",
+  "tag": "v0.1.1",
+  "source_revision": "f819c528d1394f7b3451d4771f7fc80a5361807b",
   "assets": {
     "macos": {
-      "url": "https://github.com/miyako/quickdraw-cli/releases/download/v0.1.0/quickdraw-v0.1.0-universal-apple-darwin.zip",
+      "url": "https://github.com/miyako/quickdraw-cli/releases/download/v0.1.1/quickdraw-v0.1.1-universal-apple-darwin.zip",
       "target": "universal-apple-darwin",
-      "sha256": "7975f4c4bb342c3c66b83ac14fbd4ce46fab74ca46e4c37aaa3c669596919ef7",
-      "manifest_sha256": "2af70ef1ba83239730b169d9decbcb26ddaf8fdad9c97cd0964e4685d65688f4",
-      "binary_sha256": "6ddede206e106547bedbfb604ebf10eed3f70eec3808504920710dbb623673c3"
+      "sha256": "d75b5b9c151343a70dc53053fe22d779870c6b4f9a7acab66894fbbfdad6d59d",
+      "manifest_sha256": "7318bf9c2705f077c2ed9314a30291d60a36e579da31b94b65a56a8cfdbf8608",
+      "binary_sha256": "387e5f7ce32a60cce675aba9fdb2013737d4d61639c9bc9e94fd911969652c7f"
     },
     "windows": {
-      "url": "https://github.com/miyako/quickdraw-cli/releases/download/v0.1.0/quickdraw-v0.1.0-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/miyako/quickdraw-cli/releases/download/v0.1.1/quickdraw-v0.1.1-x86_64-pc-windows-msvc.zip",
       "target": "x86_64-pc-windows-msvc",
-      "sha256": "26efac511eedc9a01e08d1a95e724682e9f9f294577bb7644cb4c6704e35a3fd",
-      "manifest_sha256": "bb2191b1ad34314d05da889fdcd358fe688f11bde2f566774fbaad61abbcf9f6",
-      "binary_sha256": "ee0136592e1301d83c7ac720f521dad54402ace3b08ed0b9e18852dd1ed491cd"
+      "sha256": "113afc353e5412f9e118e76067fadfdafb38f16fd47c5b6c00c728df014a7ebc",
+      "manifest_sha256": "a8f2b92dc53c41de93359d0d34c508c3b98c7db3ace56fffbfb6c1a5ae13fe25",
+      "binary_sha256": "2f337a78f1882a7a79ce5bb49b14bdfdfc2568cd832a95e6dc0781417d5947e2"
     }
   }
 }

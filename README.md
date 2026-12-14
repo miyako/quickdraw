@@ -56,9 +56,13 @@ input/font/source-alias protection, including with explicit `overwrite:true`.
 CLI version/tag, canonical release ZIP URLs and SHA256 digests for each ZIP,
 manifest and executable. No expiring Actions artifact URL is a distribution pin.
 The current pin is public
-[quickdraw-cli v0.1.0](https://github.com/miyako/quickdraw-cli/releases/tag/v0.1.0),
-source `1e8c458fa0b96888e16fcb00243e0aa19dd6376a`. The initial development CI
-baseline is not accepted as a signed release.
+[quickdraw-cli v0.1.1](https://github.com/miyako/quickdraw-cli/releases/tag/v0.1.1),
+source `f819c528d1394f7b3451d4771f7fc80a5361807b`. Its macOS executable is
+Developer ID signed and notarized, and its Windows executable is Authenticode
+signed (timestamped) by the central signing service upstream; the adapter
+requires both and copies them byte-for-byte. The component Build never re-signs
+either executable: Apple component signing verifies the upstream CLI signature
+and signs only the compiled native Libraries and the DMG.
 
 The bounded `external-quickdraw-v1` adapter validates archive/member paths,
 duplicates, file types, size budgets, complete inventories, every member hash,
