@@ -54,8 +54,63 @@ jobs:
       source_sha: ${{ needs.preflight.outputs.source_sha }}
       release_call: true
 
-  compile:
+  windows-unsigned:
+    # Re-publish the CI-built Windows CLI under the canonical artifact name
+    # the central signing service requires (windows-unsigned-<run>-<attempt>).
+    # Manual dispatch only: the central policy authorizes this workflow for
+    # the workflow_dispatch event, so push-triggered release builds stay
+    # fail-closed and never publish an unsigned release.
     needs: [preflight, native]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-windows-x64
+          path: build/windows-x64
+      - name: Require exactly one Windows executable
+        run: |
+          count=$(find build/windows-x64 -type f -name '*.exe' | wc -l | tr -d ' ')
+          if [ "$count" -ne 1 ]; then
+            echo "expected exactly one .exe in cli-windows-x64, found $count" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: upload
+        with:
+          name: windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/windows-x64
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  windows-sign:
+    # Authenticode-sign the Windows CLI through the central service
+    # (miyako/4d-windows-signing, reusable workflow pinned by commit SHA).
+    needs: [preflight, windows-unsigned]
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+    with:
+      unsigned-artifact-id: ${{ needs.windows-unsigned.outputs.artifact-id }}
+      unsigned-artifact-digest: ${{ needs.windows-unsigned.outputs.artifact-digest }}
+
+  compile:
+    needs: [preflight, native, windows-sign]
+    if: >-
+      always() &&
+      needs.preflight.result == 'success' &&
+      needs.native.result == 'success' &&
+      (needs.windows-sign.result == 'success' || needs.windows-sign.result == 'skipped')
     runs-on: macos-15
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
@@ -80,9 +135,48 @@ jobs:
           name: cli-macos-arm64
           path: build/macos-arm64
       - uses: actions/download-artifact@v4
+        if: needs.windows-sign.result == 'skipped'
         with:
           name: cli-windows-x64
           path: build/windows-x64
+      - name: Replace the unsigned Windows CLI with the signed one
+        if: needs.windows-sign.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_ARTIFACT_ID: ${{ needs.windows-sign.outputs.signed-artifact-id }}
+          SIGNED_ARTIFACT_DIGEST: ${{ needs.windows-sign.outputs.signed-artifact-digest }}
+        run: |
+          rm -rf build/windows-x64
+          python3 - <<'PY'
+          import hashlib
+          import io
+          import os
+          import urllib.request
+          import zipfile
+
+          request = urllib.request.Request(
+              "https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
+              + "/actions/artifacts/" + os.environ["SIGNED_ARTIFACT_ID"] + "/zip",
+              headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+          with urllib.request.build_opener(
+                  urllib.request.HTTPRedirectHandler()).open(request, timeout=120) as response:
+              payload = response.read()
+          digest = hashlib.sha256(payload).hexdigest()
+          if digest != os.environ["SIGNED_ARTIFACT_DIGEST"].strip().lower():
+              raise SystemExit("Signed artifact digest mismatch: " + digest)
+          executables = []
+          with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+              for name in archive.namelist():
+                  if not name.endswith(".exe"):
+                      continue
+                  executables.append(name)
+                  target = os.path.join("build", "windows-x64", os.path.basename(name))
+                  with open(target, "wb") as handle:
+                      handle.write(archive.read(name))
+          if len(executables) != 1:
+              raise SystemExit("expected exactly one .exe in the signed artifact, got %d" % len(executables))
+          print("staged signed Windows CLI:", executables[0])
+          PY
       - name: Download SHA-256-verified tool4D
         run: python scripts/ci_config.py download-tool4d
       - name: Build and accept unsigned component without Apple secrets
@@ -130,7 +224,11 @@ jobs:
           retention-days: 30
 
   publish:
-    needs: [preflight, compile]
+    # Fail-closed: only publish when the Windows CLI was actually signed.
+    # Push-triggered builds skip signing and must not publish an unsigned
+    # release; dispatch a Build run manually after the version bump instead.
+    needs: [preflight, compile, windows-sign]
+    if: needs.windows-sign.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
