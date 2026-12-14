@@ -516,7 +516,11 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
             mac = staged / "Resources/bin/macOS" / config["cli"]
             libraries = [path for path in sorted((staged / "Libraries").rglob("*"))
                          if path.is_file()]
-            signed = [mac]
+            # The external quickdraw-cli adapter pins an upstream Developer ID
+            # signed, notarized universal binary by SHA256: verify it in place
+            # and never re-sign it, so its bytes keep matching the lock.
+            upstream = [mac] if config.get("cli_source") == "external-quickdraw-v1" else []
+            signed = [] if upstream else [mac]
             for path in libraries:
                 try:
                     macho_architectures(path)
@@ -525,6 +529,10 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
                     if path.suffix in {".dylib", ".so"}:
                         raise
             relative_paths = [path.relative_to(staged).as_posix() for path in signed]
+            upstream_paths = [path.relative_to(staged).as_posix() for path in upstream]
+            for path in upstream:
+                signature(commands, path, secrets["NOTARYTOOL_TEAM_ID"],
+                          architectures=macho_architectures(path))
             keychain.prepare(data)
             identity = keychain.identity()
             for path, relative in zip(signed, relative_paths):
@@ -544,12 +552,15 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
             signature(commands, dmg, secrets["NOTARYTOOL_TEAM_ID"], runtime=False)
             identifier = notarize(commands, dmg, secrets)
             signature(commands, dmg, secrets["NOTARYTOOL_TEAM_ID"], runtime=False)
-            final_zip = zip_from_mount(commands, dmg, scratch, staged, relative_paths, secrets, config)
+            final_zip = zip_from_mount(commands, dmg, scratch, staged,
+                                       upstream_paths + relative_paths, secrets, config)
             proof = {
                 "schema": 1, "version": config["version"], "sourceSHA": source_sha.lower(),
                 "releaseTag": tag,
                 "unsignedCompileInputSHA256": digest, "unsignedZIPHashSHA256": unsigned_hash,
-                "signedFiles": [{"path": path, "verified": True} for path in relative_paths],
+                "signedFiles": [{"path": path, "verified": True, "upstreamSigned": True}
+                                for path in upstream_paths]
+                               + [{"path": path, "verified": True} for path in relative_paths],
                 "notarization": {"status": "Accepted", "submissionUUID": identifier},
                 "dmg": {"stapled": True, "validated": True, "sha256": sha256(dmg)},
                 "zip": {"sha256": sha256(final_zip), "stapled": False,

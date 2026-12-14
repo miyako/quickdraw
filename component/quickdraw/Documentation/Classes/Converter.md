@@ -7,7 +7,7 @@ Rust quickdraw-cli executable. This is not a plug-in.
 
 | Method | Protocol-1 value |
 | --- | --- |
-| `version()` | `{protocol:1,version:"0.1.0"}` (CLI version, not component version) |
+| `version()` | `{protocol:1,version:"0.1.1"}` (CLI version, not component version) |
 | `capabilities()` | Entire capability object, including fidelity and unsupported boundaries |
 | `inspect(input; options)` | `{protocol:1,inspection:{...}}` |
 | `listPictures(input; options)` | `{protocol:1,inventory:{container,pictures:[...]}}` |

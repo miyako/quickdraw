@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "cases": [
-    {"args": ["--version"], "exitCode": 0, "stdout": {"protocol": 1, "version": "0.1.0"}, "stderr": ""},
+    {"args": ["--version"], "exitCode": 0, "stdout": {"protocol": 1, "version": "0.1.1"}, "stderr": ""},
     {"args": ["capabilities"], "exitCode": 0, "stdoutPattern": "\\{[^\\r\\n]+\"protocol\":1[^\\r\\n]*\\}\\n", "stderr": ""},
     {"args": ["convert"], "exitCode": 2, "stdout": "", "stderrPattern": "\\{\"error\":\\{\"code\":\"invalid_arguments\",\"message\":\"[^\\r\\n]+\"\\},\"protocol\":1\\}\\n"}
   ]

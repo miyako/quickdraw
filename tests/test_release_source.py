@@ -61,9 +61,12 @@ class ReleaseSourceTests(unittest.TestCase):
         self.git("remote", "add", "origin", self.origin_url)
         self.git("commit", "-q", "--allow-empty", "-m", "fixture")
         if external:
-            lock = {"schema": 1, "repository": "miyako/quickdraw-cli", "version": "0.1.0",
-                    "tag": "v0.1.0", "source_revision": "a" * 40, "assets": {
-                        platform: {"url": "https://github.com/miyako/quickdraw-cli/releases/download/v0.1.0/" + platform + ".zip",
+            # The copied CLI/host contracts assert the real independently pinned upstream version.
+            upstream = json.loads((ROOT / "cli/asset-lock.json").read_text(encoding="utf-8"))["version"]
+            lock = {"schema": 1, "repository": "miyako/quickdraw-cli", "version": upstream,
+                    "tag": "v" + upstream, "source_revision": "a" * 40, "assets": {
+                        platform: {"url": "https://github.com/miyako/quickdraw-cli/releases/download/v"
+                                   + upstream + "/" + platform + ".zip",
                                    "target": target, "sha256": "a" * 64,
                                    "binary_sha256": "b" * 64, "manifest_sha256": "c" * 64}
                         for platform, target in (("macos", "universal-apple-darwin"),
@@ -320,7 +323,9 @@ class ReleaseSourceTests(unittest.TestCase):
         external = (self.root / "cli/asset-lock.json").exists()
         path = self.root / ("tests/cli-contract.json" if external else "tests/test_cli.py")
         original = path.read_text()
-        changed = (original.replace('"version": "0.1.0"', '"version": "9.9.9"') if external else
+        upstream = (json.loads((self.root / "cli/asset-lock.json").read_text())["version"]
+                    if external else None)
+        changed = (original.replace('"version": "' + upstream + '"', '"version": "9.9.9"') if external else
                    original.replace('"version":"0.1.0"', '"version":"9.9.9"'))
         self.assertNotEqual(changed, original)
         path.write_text(changed)

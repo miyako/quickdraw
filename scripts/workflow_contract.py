@@ -191,24 +191,9 @@ def validate(root=ROOT):
     expected_jobs = {
         "ci": {"configuration": None, "native": "configuration", "assembly": ["configuration", "native"]},
         "bump-version": {"bump": None},
-        "build": {"preflight": None, "native": "preflight",
-                  "windows-unsigned": ["preflight", "native"],
-                  "windows-sign": ["preflight", "windows-unsigned"],
-                  "compile": ["preflight", "native", "windows-sign"],
-                  "publish": ["preflight", "compile", "windows-sign"]},
+        "build": {"preflight": None, "native": "preflight", "compile": ["preflight", "native"],
+                  "publish": ["preflight", "compile"]},
         "icons": {"regenerate": None},
-    }
-    # Pinned job-level gates for the signed build graph. publish stays
-    # fail-closed: it may only run when the Windows CLI was actually signed
-    # through the central service; push builds skip signing and must not
-    # publish an unsigned release.
-    allowed_job_ifs = {
-        ("build", "windows-unsigned"): "github.event_name == 'workflow_dispatch'",
-        ("build", "compile"): ("always() && needs.preflight.result == 'success' && "
-                               "needs.native.result == 'success' && "
-                               "(needs.windows-sign.result == 'success' || "
-                               "needs.windows-sign.result == 'skipped')"),
-        ("build", "publish"): "needs.windows-sign.result == 'success'",
     }
     for name, document in documents.items():
         require(document.get("permissions") == {"contents": "read"}, "default contents permission must be read")
@@ -217,16 +202,9 @@ def validate(root=ROOT):
         for job_name, job in jobs.items():
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
             permissions = ({"contents": "write"} if (name, job_name) in {
-                ("bump-version", "bump"), ("build", "publish"), ("icons", "regenerate")}
-                else {"contents": "read", "actions": "read"} if (name, job_name) == ("build", "windows-unsigned")
-                else {"contents": "read", "actions": "read", "id-token": "write"}
-                if (name, job_name) == ("build", "windows-sign") else None)
+                ("bump-version", "bump"), ("build", "publish"), ("icons", "regenerate")} else None)
             require(job.get("permissions") == permissions, "unexpected job write permission")
-            allowed_if = allowed_job_ifs.get((name, job_name))
-            if allowed_if is None:
-                require(name == "ci" or "if" not in job, "release jobs cannot bypass acceptance")
-            else:
-                require(job.get("if") == allowed_if, "job gate does not match the pinned condition")
+            require(name == "ci" or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
             for step in job.get("steps", []):
                 require("continue-on-error" not in step, "step failure bypass prohibited")
@@ -362,19 +340,7 @@ def validate(root=ROOT):
                 require(job.get("runs-on") == expected_runner, "unsupported runner for the canonical profile")
             for step in job.get("steps", []):
                 if step.get("uses") == "actions/download-artifact@v4":
-                    # The signed build graph selects the artifact source per
-                    # run trigger: dispatch builds stage the central-service
-                    # signed executable, push builds the locally built one.
-                    # Both conditions are pinned; publish remains fail-closed
-                    # on the signing outcome.
-                    pinned_download_if = None
-                    if (name, job_name) == ("build", "compile"):
-                        condition = (step.get("if") or "").strip()
-                        if condition in ("needs.windows-sign.result == 'skipped'",
-                                         "needs.windows-sign.result == 'success'"):
-                            pinned_download_if = condition
-                    require(pinned_download_if is not None or "if" not in step,
-                            "mandatory artifact download cannot be skipped")
+                    require("if" not in step, "mandatory artifact download cannot be skipped")
                 run = step.get("run", "")
                 require(not re.search(r"\bgh\s+release\s+(?:create|edit|upload)\b|\bgit\s+tag\b", run),
                         "release mutations belong only in the validated publication helper")
