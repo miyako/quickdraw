@@ -54,8 +54,50 @@ jobs:
       source_sha: ${{ needs.preflight.outputs.source_sha }}
       release_call: true
 
-  compile:
+  windows-sign-input:
     needs: [preflight, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+      artifact-digest: ${{ steps.unsigned.outputs.artifact-digest }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-windows-x64
+          path: stage
+      - name: Keep only the policy PE files
+        run: |
+          set -euo pipefail
+          mkdir -p unsigned
+          find stage -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dll' \) \
+            -exec cp {} unsigned/ \;
+          test -f unsigned/quickdraw.exe
+      - uses: actions/upload-artifact@v4
+        id: unsigned
+        with:
+          name: windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: unsigned
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  windows-sign:
+    needs: [preflight, native, windows-sign-input]
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+    with:
+      unsigned-artifact-id: ${{ needs.windows-sign-input.outputs.artifact-id }}
+      unsigned-artifact-digest: ${{ needs.windows-sign-input.outputs.artifact-digest }}
+
+  compile:
+    needs: [preflight, native, windows-sign]
     runs-on: macos-15
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
@@ -83,6 +125,16 @@ jobs:
         with:
           name: cli-windows-x64
           path: build/windows-x64
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.windows-sign.outputs.signed-artifact-id }}
+          path: ${{ runner.temp }}/windows-signed
+          merge-multiple: true
+      - name: Overlay Authenticode-signed Windows binary
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/windows-signed/signed/quickdraw.exe" \
+            build/windows-x64/quickdraw.exe
       - name: Download SHA-256-verified tool4D
         run: python scripts/ci_config.py download-tool4d
       - name: Build and accept unsigned component without Apple secrets
