@@ -326,6 +326,13 @@ def prepare_payload(root, scratch, config, unsigned):
     mirror.mkdir()
     for name in ("template.json", "package.json", "LICENSE"):
         shutil.copy2(root / name, mirror / name)
+    if (root / "workflow-contract.json").is_file():
+        # Part of the compile input digest bound by build/compile-status.json.
+        shutil.copy2(root / "workflow-contract.json", mirror / "workflow-contract.json")
+    if config.get("cli_source") == "external-quickdraw-v1":
+        # package() re-verifies packaged upstream CLI provenance against the lock.
+        (mirror / "cli").mkdir()
+        shutil.copy2(root / "cli/asset-lock.json", mirror / "cli/asset-lock.json")
     component = root / "component" / config["repository"]
     if component.is_symlink() or component.parent.is_symlink():
         raise SigningError("component directories must not be symlinks")
