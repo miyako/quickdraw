@@ -82,8 +82,12 @@ class FakeTools:
                 out += f"     {len(self.identities)} valid identities found\n"
             elif action == "import":
                 certificate = Path(args[2])
-                assert stat.S_IMODE(certificate.stat().st_mode) == 0o600
-                assert certificate.read_bytes() == b"synthetic not-a-real-p12"
+                if certificate.name == "certificate.p12":
+                    assert stat.S_IMODE(certificate.stat().st_mode) == 0o600
+                    assert certificate.read_bytes() == b"synthetic not-a-real-p12"
+                else:
+                    assert certificate.name == "DeveloperIDG2CA.pem"
+                    assert certificate.read_bytes().startswith(b"-----BEGIN CERTIFICATE-----")
         elif args[0] == signing.CODESIGN:
             path = Path(args[-1])
             if action == "--force":
