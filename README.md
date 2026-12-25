@@ -56,8 +56,8 @@ input/font/source-alias protection, including with explicit `overwrite:true`.
 CLI version/tag, canonical release ZIP URLs and SHA256 digests for each ZIP,
 manifest and executable. No expiring Actions artifact URL is a distribution pin.
 The current pin is public
-[quickdraw-cli v0.1.1](https://github.com/miyako/quickdraw-cli/releases/tag/v0.1.1),
-source `f819c528d1394f7b3451d4771f7fc80a5361807b`. Its macOS executable is
+[quickdraw-cli v0.1.2](https://github.com/miyako/quickdraw-cli/releases/tag/v0.1.2),
+source `3b3090947af4f441741a2d898f145d21f0d108de`. Its macOS executable is
 Developer ID signed and notarized, and its Windows executable is Authenticode
 signed (timestamped) by the central signing service upstream; the adapter
 requires both and copies them byte-for-byte. The component Build never re-signs
