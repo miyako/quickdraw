@@ -183,6 +183,10 @@ class Keychain:
             "-P", self.secrets["APPLE_DEVELOPER_ID_CERTIFICATE_PASSWORD"],
             "-T", CODESIGN,
         ])
+        self.commands.run("intermediate certificate import", [
+            SECURITY, "import", Path(__file__).with_name("DeveloperIDG2CA.pem"),
+            "-k", self.path, "-T", CODESIGN,
+        ])
         self.commands.run("keychain partition ACL", [
             SECURITY, "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:",
             "-s", "-k", password, self.path,
