@@ -337,7 +337,10 @@ def validate(root=ROOT):
         for job_name, job in jobs["jobs"].items():
             if not (name == "ci" and job_name == "native") and "uses" not in job:
                 expected_runner = "macos-15" if job_name in {"assembly", "compile"} else "ubuntu-24.04"
-                require(job.get("runs-on") == expected_runner, "unsupported runner for the canonical profile")
+                allowed_runners = {expected_runner}
+                if name == "build" and job_name == "compile":
+                    allowed_runners.add("${{ vars.QUICKDRAW_COMPILE_RUNNER || 'macos-15' }}")
+                require(job.get("runs-on") in allowed_runners, "unsupported runner for the canonical profile")
             for step in job.get("steps", []):
                 if step.get("uses") == "actions/download-artifact@v4":
                     require("if" not in step, "mandatory artifact download cannot be skipped")

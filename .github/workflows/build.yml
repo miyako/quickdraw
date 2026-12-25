@@ -56,7 +56,7 @@ jobs:
 
   compile:
     needs: [preflight, native]
-    runs-on: macos-15
+    runs-on: ${{ vars.QUICKDRAW_COMPILE_RUNNER || 'macos-15' }}
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
       TOOL4D_URL: ${{ vars.TOOL4D_URL }}
