@@ -1,5 +1,12 @@
 # quickdraw
 
+## Approved 4D component migration
+
+- The root `Info.plist` is authoritative at `21.0.0`; its `CFBundleShortVersionString` and `CFBundleVersion` must match `template.json` and `package.json`.
+- Release archives use `<name>.4dbase/Contents/`, including `Contents/Info.plist`, `Contents/Resources/`, `Contents/Libraries/`, and `Contents/<name>.4DZ`. Source component folders retain their original project layout.
+- **Build** is the only release dispatch. Its `mode` input defaults to `patch`; the integrated bump job reads the plist, commits and pushes synchronized source, and preflight/build/publication use the resulting SHA and prefix-free tag. `bump-version.yml` is retired. Earlier text describing a separate Bump workflow or an old package layout is superseded by this contract.
+
+
 A real 4D component for the supported QuickDraw PICT conversion and inspection
 contract of [miyako/quickdraw-cli](https://github.com/miyako/quickdraw-cli).
 The component starts a bundled **standalone executable**, not a 4D plug-in.
@@ -131,7 +138,7 @@ evidence for 30 days with `FOURD_ENABLED=true`. Inherited **Bump version** and
 **Build** retain source-only bump and immutable-SHA publication gates.
 No component release, tags, PRs or signing configuration are authorized by this work.
 Do not choose Follow 4D version for ordinary component SemVer.
-Component tags are prefix-free (`"tag": "0.1.0"`), never `v0.1.0`;
+Component tags are prefix-free (`"tag": "21.0.0"`), never `v0.1.0`;
 upstream CLI tags are independent. The official
 [Follow 4D convention](https://blog.4d.com/follow-4d-version-a-smarter-way-to-manage-your-dependencies/)
 instead uses host-aligned LTS `20.2.3` or R `20R3.2`.

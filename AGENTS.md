@@ -1,5 +1,12 @@
 # 4D CLI component: THINK / ASK → RUN playbook
 
+## Approved 4D component migration
+
+- The root `Info.plist` is authoritative at `21.0.0`; its `CFBundleShortVersionString` and `CFBundleVersion` must match `template.json` and `package.json`.
+- Release archives use `<name>.4dbase/Contents/`, including `Contents/Info.plist`, `Contents/Resources/`, `Contents/Libraries/`, and `Contents/<name>.4DZ`. Source component folders retain their original project layout.
+- **Build** is the only release dispatch. Its `mode` input defaults to `patch`; the integrated bump job reads the plist, commits and pushes synchronized source, and preflight/build/publication use the resulting SHA and prefix-free tag. `bump-version.yml` is retired. Earlier text describing a separate Bump workflow or an old package layout is superseded by this contract.
+
+
 This initialized destination uses the bounded `external-quickdraw-v1` adapter:
 `cli/asset-lock.json` pins independently released Rust executables. Follow the
 root README and Converter documentation for this adaptation. Do not recreate a
@@ -952,7 +959,7 @@ This template's [Build workflow](.github/workflows/build.yml) passes the
 seven names above only to its `apple_signing == 'true'` step (six required, the
 identity pin optional); its
 [CI workflow](.github/workflows/ci.yml),
-[Bump version workflow](.github/workflows/bump-version.yml) and unsigned releases need none.
+[Bump version workflow](.github/workflows/build.yml) and unsigned releases need none.
 Adapted unsigned or Windows-only workflows may likewise need no Apple secrets.
 Do not add signing requirements or triggers merely to use a helper.
 
